@@ -8,11 +8,15 @@ export class CI extends WorkflowEntrypoint {
 
 		const runCheck = async (name: string, command: string) => {
 			const t0 = Date.now();
-			const res = await step.runner(name, {
-				command,
-				inputs: [checkout],
-				cache: "auto",
-			});
+			const res = await step.runner(
+				name,
+				{ retries: { limit: 0, delay: "1 second" } },
+				{
+					command,
+					inputs: [checkout],
+					cache: "auto",
+				},
+			);
 			return {
 				name,
 				passed: res.exitCode === 0,
@@ -24,7 +28,7 @@ export class CI extends WorkflowEntrypoint {
 		};
 
 		const steps = await Promise.all([
-			runCheck("js-syntax", "cd repo && for f in \"client/client-worker.js\" \"server/server.js\"; do node --check \"$f\"; done && echo \"JS syntax OK (2 files)\""),
+			runCheck("js-syntax", "cd repo && for f in \"client/client-worker.js\" \"server/server.js\"; do node --input-type=module --check < \"$f\" || node --check \"$f\"; done && echo \"JS syntax OK (2 files)\""),
 			runCheck("validate-wrangler", "cd repo && for f in \"client/wrangler.toml\" \"server/wrangler.toml\"; do test -s \"$f\" && echo \"$f OK\"; done"),
 		]);
 
